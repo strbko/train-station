@@ -1,0 +1,74 @@
+name: Build and deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-train-station
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    env:
+      OCI_REGION: ${{ vars.OCI_REGION }}
+      OCI_BASTION_OCID: ${{ vars.OCI_BASTION_OCID }}
+      OCI_INSTANCE_OCID: ${{ vars.OCI_INSTANCE_OCID }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build AMD64 image
+        run: |
+          docker buildx build \
+            --platform linux/amd64 \
+            --file build/Dockerfile \
+            --tag "train-station:${GITHUB_SHA}" \
+            --load \
+            .
+          docker save "train-station:${GITHUB_SHA}" | gzip -1 > "$RUNNER_TEMP/train-station.tar.gz"
+
+      - name: Configure OCI CLI and deployment SSH key
+        env:
+          OCI_TENANCY_OCID: ${{ secrets.OCI_TENANCY_OCID }}
+          OCI_USER_OCID: ${{ secrets.OCI_USER_OCID }}
+          OCI_FINGERPRINT: ${{ secrets.OCI_FINGERPRINT }}
+          OCI_CLI_KEY_CONTENT: ${{ secrets.OCI_CLI_KEY_CONTENT }}
+          OCI_CLI_KEY_PASSPHRASE: ${{ secrets.OCI_CLI_KEY_PASSPHRASE }}
+          OCI_DEPLOY_SSH_KEY_CONTENT: ${{ secrets.OCI_DEPLOY_SSH_KEY_CONTENT }}
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/oci-cli-venv"
+          "$RUNNER_TEMP/oci-cli-venv/bin/pip" install --upgrade pip 'oci-cli==3.94.0'
+          echo "$RUNNER_TEMP/oci-cli-venv/bin" >> "$GITHUB_PATH"
+          mkdir -p "$HOME/.oci"
+          chmod 700 "$HOME/.oci"
+          printf '%s\n' "$OCI_CLI_KEY_CONTENT" > "$HOME/.oci/github-actions-api-key.pem"
+          chmod 600 "$HOME/.oci/github-actions-api-key.pem"
+          cat > "$HOME/.oci/config" <<EOF
+          [DEFAULT]
+          user=$OCI_USER_OCID
+          fingerprint=$OCI_FINGERPRINT
+          tenancy=$OCI_TENANCY_OCID
+          region=$OCI_REGION
+          key_file=$HOME/.oci/github-actions-api-key.pem
+          EOF
+          if [[ -n "$OCI_CLI_KEY_PASSPHRASE" ]]; then
+            printf 'pass_phrase=%s\n' "$OCI_CLI_KEY_PASSPHRASE" >> "$HOME/.oci/config"
+          fi
+          chmod 600 "$HOME/.oci/config"
+          printf '%s\n' "$OCI_DEPLOY_SSH_KEY_CONTENT" > "$RUNNER_TEMP/instance_deploy_key"
+          chmod 600 "$RUNNER_TEMP/instance_deploy_key"
+
+      - name: Deploy through OCI Bastion
+        env:
+          IMAGE_ARCHIVE: ${{ runner.temp }}/train-station.tar.gz
+          IMAGE_TAG: ${{ github.sha }}
+          SSH_PRIVATE_KEY: ${{ runner.temp }}/instance_deploy_key
+        run: ./scripts/deploy-oci.sh
