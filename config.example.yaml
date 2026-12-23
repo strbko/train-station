@@ -1,0 +1,18 @@
+# Optional application defaults. TRADER_* environment variables override these
+# values when both a config file and environment variables are provided.
+instrument: BTC-EUR
+candle_interval: 4h
+initial_capital: 10000
+risk_fraction: 0.01
+max_notional_ratio: 0.40
+fee_rate_per_side: 0.002
+slippage_per_side: 0
+
+strategy:
+  name: ema-cross
+  ema_cross:
+    ema20_period: 20
+    ema50_period: 50
+    ema200_period: 200
+    atr_period: 14
+    stop_atr_multiple: 2

@@ -1,18 +1,41 @@
-# Train Station
+# Train Station Trader
 
-A Go service for a trading bot. The current scaffold exposes `GET /ping` and
-returns `pong`.
+An educational Go project for a long-only BTC-EUR spot trading bot. It has
+validated settings that can be read from YAML and overridden with environment
+variables. It does not calculate indicators or connect to an exchange yet.
 
-## Run
+## Build and run
 
 ```sh
-go run ./cmd/server
+go build ./cmd/trader
+go run ./cmd/trader -config config.example.yaml
 ```
 
-The server listens on port `8080`.
+Without `-config`, the CLI reads `TRADER_*` environment variables over safe
+built-in defaults. Set `TRADER_CONFIG_FILE` to provide the YAML path through the
+environment. When using both sources, environment values override YAML values.
 
-## Documentation
+See [config.example.yaml](config.example.yaml) for the available settings and
+environment variable names in [internal/config/config.go](internal/config/config.go)
+and [internal/strategy/emacross/config.go](internal/strategy/emacross/config.go).
 
-- [GitHub Actions deployment](docs/deployment.md)
+The current CLI validates settings and prints a summary; no trading behavior
+is wired in yet.
+
+## Verify
+
+```sh
+go test ./...
+go vet ./...
+```
+
+## Project documentation
+
+- [Strategy specification](docs/STRATEGY_SPEC.md)
+- [Engineering and review contract](docs/ENGINEERING.md)
+- [Existing HTTP scaffold](docs/deployment.md)
 - [OCI account and infrastructure](docs/oci.md)
 - [OCI provisioning and first boot](terraform/README.md)
+
+The older HTTP scaffold remains available with `go run ./cmd/server` and is
+not part of the trading path.
