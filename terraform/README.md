@@ -50,13 +50,15 @@ tofu apply
 Review the plan before applying. The local state, plan files, and
 `terraform.tfvars` are ignored by Git.
 
-To retry transient OCI host-capacity failures automatically, run
+To retry OCI out-of-host-capacity failures automatically, run
 `./apply-retry.sh` from this directory after reviewing the planned changes.
-It tries Frankfurt AD-1, AD-2, and AD-3 in sequence, then waits five minutes
-before repeating the sweep. It retries without an attempt limit by default.
-Set `RETRY_DELAY_SECONDS` to change the wait or
-`TOFU_APPLY_MAX_ATTEMPTS` to set an attempt limit. Other apply errors stop
-immediately.
+It tries Frankfurt AD-1, AD-2, and AD-3 in sequence, then prints the attempt
+count and last try time for each domain before waiting five minutes and
+repeating the sweep. Other apply failures are logged and stop immediately.
+All attempts are appended to `apply-retry-logs/apply.log`. Set `RETRY_DELAY_SECONDS` to
+change the wait, `TOFU_APPLY_MAX_ATTEMPTS` to set the total attempt limit
+(default 50; use `0` for no limit), or `TOFU_APPLY_LOG_DIR` to choose a
+different log directory.
 
 After connecting through the Bastion, wait for first-boot setup with
 `sudo cloud-init status --wait`, then check Docker with
