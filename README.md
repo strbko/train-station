@@ -22,6 +22,12 @@ and [internal/strategy/emacross/config.go](internal/strategy/emacross/config.go)
 The current CLI validates settings and prints a summary; no trading behavior
 is wired in yet.
 
+The independent candle validation command can be run manually or in CI:
+
+```sh
+go run ./cmd/validate-candles path/to/candles.csv
+```
+
 ## Verify
 
 ```sh
@@ -32,6 +38,7 @@ go vet ./...
 ## Project documentation
 
 - [Strategy specification](docs/STRATEGY_SPEC.md)
+- [Local candle CSV format and validation command](docs/CANDLE_DATA.md)
 - [Engineering and review contract](docs/ENGINEERING.md)
 - [Existing HTTP scaffold](docs/deployment.md)
 - [OCI account and infrastructure](docs/oci.md)

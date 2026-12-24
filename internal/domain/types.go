@@ -14,6 +14,8 @@ type Candle struct {
 	Low      float64
 	Close    float64
 	Volume   float64
+	// Confirmed is true only when the full candle interval has closed.
+	Confirmed bool
 }
 
 // Instrument identifies a spot market. Symbol uses the exchange's market
