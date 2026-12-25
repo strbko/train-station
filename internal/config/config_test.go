@@ -3,14 +3,14 @@ package config
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestDefaultIsValid(t *testing.T) {
-	if err := Default().Validate(); err != nil {
-		t.Fatalf("Default().Validate() error = %v", err)
-	}
+	require.NoError(t, Default().Validate())
 }
 
 func TestLoadYAMLAndEnvironmentOverrides(t *testing.T) {
@@ -25,28 +25,17 @@ strategy:
     ema20_period: 21
     ema50_period: 55
 `
-	if err := os.WriteFile(path, []byte(contents), 0o600); err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, os.WriteFile(path, []byte(contents), 0o600))
 	t.Setenv("TRADER_INITIAL_CAPITAL", "15000")
 	t.Setenv("TRADER_STRATEGY_EMA200_PERIOD", "210")
 
 	cfg, err := Load(path)
-	if err != nil {
-		t.Fatalf("Load() error = %v", err)
-	}
-	if cfg.InitialCapital != 15_000 {
-		t.Errorf("InitialCapital = %v, want environment override 15000", cfg.InitialCapital)
-	}
-	if cfg.FeeRatePerSide != 0.003 {
-		t.Errorf("FeeRatePerSide = %v, want YAML value 0.003", cfg.FeeRatePerSide)
-	}
-	if cfg.Strategy.EMACross.EMA20Period != 21 || cfg.Strategy.EMACross.EMA50Period != 55 {
-		t.Errorf("EMA periods = (%d, %d), want YAML values (21, 55)", cfg.Strategy.EMACross.EMA20Period, cfg.Strategy.EMACross.EMA50Period)
-	}
-	if cfg.Strategy.EMACross.EMA200Period != 210 {
-		t.Errorf("EMA200Period = %d, want environment override 210", cfg.Strategy.EMACross.EMA200Period)
-	}
+	require.NoError(t, err)
+	assert.Equal(t, 15_000.0, cfg.InitialCapital)
+	assert.Equal(t, 0.003, cfg.FeeRatePerSide)
+	assert.Equal(t, 21, cfg.Strategy.EMACross.EMA20Period)
+	assert.Equal(t, 55, cfg.Strategy.EMACross.EMA50Period)
+	assert.Equal(t, 210, cfg.Strategy.EMACross.EMA200Period)
 }
 
 func TestLoadEnvironmentOnly(t *testing.T) {
@@ -54,12 +43,8 @@ func TestLoadEnvironmentOnly(t *testing.T) {
 	t.Setenv("TRADER_STRATEGY", "ema-cross")
 
 	cfg, err := Load("")
-	if err != nil {
-		t.Fatalf("Load(\"\") error = %v", err)
-	}
-	if cfg.SlippagePerSide != 0.001 {
-		t.Errorf("SlippagePerSide = %v, want 0.001", cfg.SlippagePerSide)
-	}
+	require.NoError(t, err)
+	assert.Equal(t, 0.001, cfg.SlippagePerSide)
 }
 
 func TestLoadRejectsInvalidConfiguration(t *testing.T) {
@@ -77,16 +62,13 @@ func TestLoadRejectsInvalidConfiguration(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.set(t)
-			if _, err := Load(""); err == nil {
-				t.Fatal("Load() error = nil, want invalid configuration error")
-			}
+			_, err := Load("")
+			require.Error(t, err)
 		})
 	}
 }
 
 func TestLoadReportsMissingFile(t *testing.T) {
 	_, err := Load(filepath.Join(t.TempDir(), "missing.yaml"))
-	if err == nil || !strings.Contains(err.Error(), "load configuration") {
-		t.Fatalf("Load() error = %v, want wrapped file read error", err)
-	}
+	require.ErrorContains(t, err, "load configuration")
 }

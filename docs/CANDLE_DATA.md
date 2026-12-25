@@ -24,15 +24,37 @@ error. The returned history contains confirmed candles only.
 Validate a file with:
 
 ```sh
-go run ./cmd/validate-candles path/to/candles.csv
+go run ./cmd/candle-data validate path/to/candles.csv
 ```
 
 To exclude one trailing unfinished candle:
 
 ```sh
-go run ./cmd/validate-candles -exclude-trailing-unconfirmed path/to/candles.csv
+go run ./cmd/candle-data validate -exclude-trailing-unconfirmed path/to/candles.csv
 ```
 
 The reported coverage runs from the first candle's opening time through the
 end of the last confirmed four-hour candle. The fixture in
 `internal/candles/testdata/` is synthetic and is not real market data.
+
+## OKX Europe download
+
+Download public BTC-EUR spot candles without credentials:
+
+```sh
+go run ./cmd/candle-data download --symbol BTC-EUR --timeframe 4h --start 2022-01-01 --output data/btc-eur.csv
+```
+
+`--start` and `--end` are inclusive UTC calendar dates. `--end` defaults to
+the current UTC date. The command verifies the live SPOT instrument first,
+requests history pages of at most 100 records, and writes confirmed candles
+through the same CSV validation layer. It also writes
+`<output>.metadata.json` with the exchange, instrument, timeframe, requested
+range, and actual returned coverage. Actual coverage can be narrower than the
+requested range when older data is unavailable.
+
+The client follows the [official OKX V5 API documentation](https://my.okx.com/docs-v5/en/)
+for the public SPOT instruments endpoint, history-candles query parameters,
+response fields, and confirmation flag. The API documentation currently lists
+a 300-record maximum for this endpoint; this client deliberately requests 100
+records per page and follows the `after` cursor for older data.

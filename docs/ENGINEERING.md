@@ -19,6 +19,16 @@ selected strategy with application services; strategy packages should not
 depend on CLI or exchange packages. Add a strategy interface only when the
 strategy execution contract is defined by an implementation milestone.
 
+## Exchange client layers
+
+Keep shared OKX REST transport and response handling in
+`internal/exchange/okx`. Endpoint-specific operations belong in focused
+subpackages such as `internal/exchange/okx/marketdata`, which use the shared
+client. Add authenticated trading operations only in a trading-focused layer
+when that milestone is requested; the shared client currently makes
+unauthenticated requests. Generic GET requests have bounded retries, while
+generic POST requests are sent once because they may have side effects.
+
 ## Review expectations
 
 For each milestone:
@@ -34,3 +44,7 @@ current requirement needs them, with names and comments that make their units
 and timestamp semantics clear. Keep candle times in UTC and identify them as
 candle-opening times. Validation should reject invalid configuration before
 any trading action can be attempted.
+
+Use zap structured fields for application and command status logs. Keep
+operational output in logs rather than `fmt.Printf` or the standard `log`
+package.

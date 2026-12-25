@@ -1,4 +1,3 @@
-// Command validate-candles validates a local four-hour candle CSV file.
 package main
 
 import (
@@ -7,25 +6,20 @@ import (
 	"os"
 	"time"
 
+	"go.uber.org/zap"
+
 	"train-station/internal/candles"
 )
 
-func main() {
-	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
-}
-
-func run(args []string) error {
-	flags := flag.NewFlagSet("validate-candles", flag.ContinueOnError)
+func runValidate(args []string, logger *zap.Logger) error {
+	flags := flag.NewFlagSet("validate", flag.ContinueOnError)
 	flags.SetOutput(os.Stderr)
 	excludeTrailing := flags.Bool("exclude-trailing-unconfirmed", false, "exclude one unconfirmed final candle")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
 	if flags.NArg() != 1 {
-		return fmt.Errorf("usage: validate-candles [-exclude-trailing-unconfirmed] <file.csv>")
+		return fmt.Errorf("usage: candle-data validate [-exclude-trailing-unconfirmed] <file.csv>")
 	}
 
 	file, err := os.Open(flags.Arg(0))
@@ -41,10 +35,13 @@ func run(args []string) error {
 	first := data[0].OpenTime.UTC()
 	last := data[len(data)-1].OpenTime.UTC()
 	coverage := last.Sub(first) + candles.Interval
-	fmt.Printf("Candles: %d\n", len(data))
-	fmt.Printf("First timestamp: %s\n", first.Format(time.RFC3339))
-	fmt.Printf("Last timestamp: %s\n", last.Format(time.RFC3339))
-	fmt.Printf("Total historical coverage: %s\n", coverage)
-	fmt.Println("Contiguous and valid: yes")
+	logger.Info("candle dataset is valid and contiguous",
+		zap.Int("candles", len(data)),
+		zap.String("first_open_time_utc", first.Format(time.RFC3339)),
+		zap.String("last_open_time_utc", last.Format(time.RFC3339)),
+		zap.String("historical_coverage", coverage.String()),
+		zap.Bool("valid", true),
+		zap.Bool("contiguous", true),
+	)
 	return nil
 }

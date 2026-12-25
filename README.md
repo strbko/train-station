@@ -2,7 +2,8 @@
 
 An educational Go project for a long-only BTC-EUR spot trading bot. It has
 validated settings that can be read from YAML and overridden with environment
-variables. It does not calculate indicators or connect to an exchange yet.
+variables. Its download command reads public OKX Europe market data. Trading
+indicators and execution are not implemented yet.
 
 ## Build and run
 
@@ -19,14 +20,25 @@ See [config.example.yaml](config.example.yaml) for the available settings and
 environment variable names in [internal/config/config.go](internal/config/config.go)
 and [internal/strategy/emacross/config.go](internal/strategy/emacross/config.go).
 
-The current CLI validates settings and prints a summary; no trading behavior
-is wired in yet.
+The trading entry point validates settings and prints a summary; no trading
+behavior is wired in yet.
 
-The independent candle validation command can be run manually or in CI:
+The independent candle-data utility supports both downloading and validating
+historical data for backtesting and offline strategy analysis:
 
 ```sh
-go run ./cmd/validate-candles path/to/candles.csv
+go run ./cmd/candle-data validate path/to/candles.csv
 ```
+
+Download public BTC-EUR history:
+
+```sh
+go run ./cmd/candle-data download --symbol BTC-EUR --timeframe 4h --start 2022-01-01 --output data/btc-eur.csv
+```
+
+The end date defaults to the current UTC date and can be set with `--end
+YYYY-MM-DD`. A `.metadata.json` sidecar records the requested and actual
+coverage. See [local candle data documentation](docs/CANDLE_DATA.md).
 
 ## Verify
 
@@ -37,6 +49,7 @@ go vet ./...
 
 ## Project documentation
 
+- [Milestone handoff notes](docs/MILESTONES.md)
 - [Strategy specification](docs/STRATEGY_SPEC.md)
 - [Local candle CSV format and validation command](docs/CANDLE_DATA.md)
 - [Engineering and review contract](docs/ENGINEERING.md)

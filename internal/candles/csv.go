@@ -100,6 +100,15 @@ func WriteCSV(w io.Writer, rows []domain.Candle) error {
 	return nil
 }
 
+// Validate checks a complete in-memory candle history using the same rules as
+// ReadCSV. Every candle must be confirmed; no unfinished row is excluded.
+func Validate(rows []domain.Candle) error {
+	if _, err := validateRows(rows, false); err != nil {
+		return err
+	}
+	return nil
+}
+
 func parseRecord(record []string) (domain.Candle, error) {
 	openTimeMS, err := strconv.ParseInt(record[0], 10, 64)
 	if err != nil {
