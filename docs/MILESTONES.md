@@ -35,6 +35,18 @@ specifications.
 - Verification passed after the core/market-data separation: `go test ./...`,
   `go vet ./...`, and `go build ./...`.
 
+### Milestone 4: Mathematical indicators
+
+- Added incremental float64 EMA20/50/200 and Wilder ATR14 calculations in
+  `internal/strategy/emacross`, with readiness flags, previous EMA values,
+  confirmed-candle validation, and strictly increasing timestamps.
+- EMA-N is seeded and ready at zero-based index N-1. ATR14 uses only true
+  ranges with a previous close and is seeded at index 14. A planned minimum
+  signal warmup of 1,000 four-hour candles is documented, but no signal logic
+  or warmup gate is implemented.
+- Added formula, readiness/index, invalid-input, constant-price, gap true-range,
+  and independent reference-calculation tests.
+
 ## Latest follow-up
 
 - Refactored `historyCandles` into page fetching/parsing, overlap merging,

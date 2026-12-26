@@ -39,6 +39,14 @@ For each milestone:
 4. Provide a short code-review checklist.
 5. Stop after the requested milestone and wait for an explicit next request.
 
+## Tests
+
+Use the existing `testify` dependency for readable assertions. Prefer
+`require` for setup and operations that must succeed before a test can
+continue, and `assert` for checks that should report failures while allowing
+the remaining checks to run. Use `assert.InDelta` for floating-point
+comparisons with an explicit tolerance.
+
 Avoid unrelated refactors. Types and interfaces should be introduced when a
 current requirement needs them, with names and comments that make their units
 and timestamp semantics clear. Keep candle times in UTC and identify them as

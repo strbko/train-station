@@ -34,15 +34,22 @@ that seed is available. The strategy uses periods 20, 50, and 200.
 
 ### ATR
 
-For each completed candle, true range is the maximum of:
+For each completed candle after the first, true range is the maximum of:
 
 1. `high - low`
 2. `abs(high - previous close)`
 3. `abs(low - previous close)`
 
-For the first available candle, with no previous close, use `high - low`. Seed
-ATR14 with the arithmetic mean of the first 14 true ranges. Thereafter use
-Wilder smoothing: `ATR[t] = (13 * ATR[t-1] + TR[t]) / 14`.
+True range is not ready for the first candle because it has no previous close.
+Seed ATR14 with the arithmetic mean of the first 14 valid true ranges, then use
+Wilder smoothing: `ATR[t] = ATR[t-1] + (TR[t] - ATR[t-1]) / 14`. The ATR seed
+therefore becomes ready at zero-based candle index 14.
+
+EMA-N becomes ready at zero-based candle index `N - 1`, seeded from closes at
+indices `0` through `N - 1`. The first Wilder-smoothed EMA update occurs at
+index `N`. A signal evaluator's planned default historical warmup is at least
+1,000 four-hour candles; this is separate from individual indicator readiness
+and is not enforced by the indicator calculator.
 
 ## Entry and exit rules
 
